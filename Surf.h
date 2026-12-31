@@ -151,5 +151,312 @@ T Stack<T>::pop()
     return v;
 }
 
-//堆 FIFO
-template<class>
+//队列FIFO(p语义不变)
+template<class T>
+class Queue
+{
+public:
+    Queue();
+    ~Queue();
+    void push(const T& val);
+    T pop();
+private:
+    struct node {
+        T val;
+        node* p;
+        node* next;
+    };
+    node* nil_;
+};
+template<class T>
+Queue<T>::Queue()
+{
+    nil_ = new node;
+    nil_->next = nil_;
+    nil_->p = nil_;
+    nil_->val = T{};
+}
+template<class T>
+Queue<T>::~Queue()
+{
+    node* cur = nil_->next;
+    while (cur != nil_) {
+        node* nxt = cur->next;
+        delete cur;
+        cur = nxt;
+    }
+    nil_->next = nil_;
+    nil_->p = nil_;
+    delete nil_;
+}
+
+template<class T>
+void Queue<T>::push(const T& val) {
+    node* temp = new node;
+    node* old = nil_->p;
+    temp->p = old;
+    temp->next = nil_;
+    temp->val = val;
+    old->next = temp;
+    nil_->p = temp;
+}
+template<class T>
+T Queue<T>::pop() {
+    node* old = nil_->next;
+    if (old == nil_) return T{};
+    T val = detail::move(old->val);
+    old->p->next = old->next;
+    old->next->p = old->p;     
+    delete old;
+    return val;
+}
+
+//链表(双向,p=pver)
+template<class T>
+class List
+    //约定key<0为无意义或异常值,-1为失败返回标识
+{
+public:
+    List();
+    ~List();
+    bool insert(const int &target_key,const T& val,const int&new_key);
+    void tail_push(const int& key, const T& val);//这里信任插入可以避免重复key,省去一些不必要的检查
+    T search(const int& key);//键返值
+    int search_val(const T& val);//值返键
+    bool remove(const int& key);
+    void clear();//慎重
+private:
+    
+    struct node
+    {
+        node* p;
+        node* next;
+        T val;
+        int key;
+    };
+    node* nil_;
+};
+template<class T>
+List<T>::List()
+{
+    nil_ = new node;
+    nil_->next = nil_;
+    nil_->p = nil_;
+    nil_->val = T{};
+}
+template<class T>
+List<T>::~List()
+{
+    clear();
+    delete nil_;
+}
+template<class T>
+bool List<T>::insert(const int& target_key, const T& val, const int& new_key)
+{
+    node* temp = nil_->next;
+    while (temp != nil_)
+    {
+        if (temp->key == target_key) 
+        {
+            node* add = new node;
+            add->val = val;
+            add->key = new_key;
+
+            add->next = temp->next;
+            temp->next->p = add;
+
+            add->p = temp;
+            temp->next = add;
+            return true;
+        }
+        else temp = temp->next;
+    }
+    return false;
+}
+template<class T>
+T List<T>::search(const int& key)
+{
+    node* temp = nil_->next;
+    while (temp != nil_)
+    {
+        if (temp->key == key) 
+        {
+            return temp->val;
+        }
+        else temp = temp->next;
+    }
+    return T{};
+}
+template<class T>
+int List<T>::search_val(const T& val) 
+{
+    node* temp = nil_->next;
+    while (temp != nil_) {
+        if (temp->val == val) {
+            return temp->key;
+        }
+        else temp = temp->next;
+    }
+    return -1;
+}
+template<class T>
+bool List<T>::remove(const int& key) 
+{
+    node* temp = nil_->next;
+    while (temp != nil_)
+    {
+        if (temp->key == key)
+        {
+            node* old = temp->p;
+            old->next = temp->next;
+            temp->next->p = old;
+            delete temp;
+            return true;
+        }
+        else temp = temp->next;
+    }
+    return false;
+}
+template<class T>
+void List<T>::clear() {
+    node* temp = nil_->next; node* next;
+    while (temp!=nil_)
+    {
+        next = temp->next;
+        delete temp;
+        temp = next;
+    }
+    nil_->next = nil_; 
+    nil_->p = nil_;
+}
+template<class T>
+void List<T>::tail_push(const int& key, const T& val) 
+{
+    node* temp = new node;
+    node* old = nil_->p;
+    temp->p = old;
+    temp->next = nil_;
+    temp->val = val;
+    temp->key = key;
+    old->next = temp;
+    nil_->p = temp;
+}
+
+//吓哭了，是B RB B树哥
+//BST
+template<class T>
+class BS_Tree
+{
+public:
+    BS_Tree();
+    ~BS_Tree();
+    T search(const int& key);
+    void insert(const int& key, const T& val);//依旧信任我用户哥
+    bool remove(const int& key);
+private:
+    struct node
+    {
+        node* p;
+        T val;
+        int key;
+        node* right;
+        node* left;
+    };
+    node* root;
+    node* min(node* x);
+    void trans(node* x, node* y);
+    void destroy(node* x);
+};
+template<class T>
+T BS_Tree<T>::search(const int& key) {
+    node* temp=root;
+    while (temp != nullptr && temp->key!=key) {
+        if (key > temp->key) temp = temp->right;
+        else temp = temp->left;
+    }
+    return temp ? temp->val : T{};
+}
+template<class T>
+BS_Tree<T>::BS_Tree()
+{
+    root = nullptr;
+}
+template<class T>
+void BS_Tree<T>::insert(const int& key, const T& val) {
+    node* temp = root;
+    while (temp != nullptr && temp->key != key) {
+        if (key > temp->key) temp = temp->right;
+        else temp = temp->left;
+    }
+    if (temp != nullptr) 
+    { 
+        temp->val = val; 
+        return; 
+    }
+    node* add = new node;
+    add->right = nullptr;
+    add->left = nullptr;
+    add->key = key;
+    add->p = temp;
+    add->val = val;
+    if (root == nullptr)
+    {
+        root = add;
+        return;
+    }
+    if (key > temp->key) temp->right = add;
+    else temp->left = add;
+    return;
+}
+template<class T>
+bool BS_Tree<T>::remove(const int& key)
+{
+    node* temp = root;
+    while (temp != nullptr && temp->key != key) {
+        if (key > temp->key) temp = temp->right;
+        else temp = temp->left;
+    }
+    if (temp == nullptr) return false;
+    if (temp->left == nullptr) trans(temp, temp->right);
+    else if (temp->right == nullptr) trans(temp, temp->left);
+    else {
+        node* t_root = min(temp->right);
+        if (t_root != temp->right) {
+            trans(t_root, t_root->right);
+            t_root->right = temp->right;
+            t_root->right->p = t_root;
+        }
+        trans(temp, t_root);
+        t_root->left = temp->left;
+        t_root->left->p = t_root;
+    }
+    delete temp;
+    return true;
+}
+template<class T>
+typename BS_Tree<T>::node* BS_Tree<T>::min(node* x) {
+    node* temp = x;
+    while (temp != nullptr && temp->left != nullptr)
+        temp = temp->left;
+    return temp;
+}
+template<class T>
+void BS_Tree<T>::trans(node* x, node* y) {
+    if (x->p == nullptr) root = y;
+    else if (x == x->p->left) x->p->left = y;
+    else x->p->right = y;
+    if (y != nullptr) y->p = x->p; 
+}
+template<class T>
+void BS_Tree<T>::destroy(node* x) {
+    if (x == nullptr) return;
+    destroy(x->left);
+    destroy(x->right);
+    delete x;
+}
+
+template<class T>
+BS_Tree<T>::~BS_Tree() {
+    destroy(root);
+    root = nullptr;
+}
