@@ -1,0 +1,38 @@
+# 构建输出
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Bb]in/
+[Oo]bj/
+*.exe
+*.pdb
+*.ilk
+*.obj
+*.log
+*.tlog
+*.tlog/
+*.lastbuildstate
+*.recipe
+*.idb
+*.pch
+*.ipch
+
+# Visual Studio 缓存与用户私有文件
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.aps
+*.ncb
+
+# 智能感知数据库
+*.VC.db
+*.VC.db-shm
+*.VC.db-wal
+*.VC.opendb
+*.vsidx
+
+# 其他临时文件
+*.tmp
