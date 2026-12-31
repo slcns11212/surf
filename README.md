@@ -1,15 +1,18 @@
 ﻿# surf
 
-零依赖 C++ 练手项目：手写 `Arr<T>` 动态数组与 `Stack<T>` 栈。
+零依赖 C++ 练手项目：手写 `Arr<T>` 动态数组、`Stack<T>` 栈、`Queue<T>` 队列、`List<T>` 双向链表与 `BS_Tree<T>` 二叉搜索树。
 
 ## 项目简介
 
-`surf` 是一个纯头文件的小型 C++ 练习项目，目标是不借助标准库容器、不引入任何第三方依赖，手工实现两个常用数据结构：
+`surf` 是一个纯头文件的小型 C++ 练习项目，目标是不借助标准库容器、不引入任何第三方依赖，手工实现五个常用数据结构：
 
 - **`Arr<T>`**：动态数组，使用 `new[]` / `delete[]` 管理连续内存，支持深拷贝、移动语义和下标访问。
 - **`Stack<T>`**：基于**循环双向链表 + 哨兵节点**的栈，支持深拷贝、copy-and-swap 赋值以及 `noexcept` 交换。
+- **`Queue<T>`**：基于**循环双向链表 + 哨兵节点**的队列，FIFO 先进先出，仅提供入队与出队。
+- **`List<T>`**：带哨兵节点的**双向链表**，每个节点带一个整数 `key`（用于查找、插入定位与删除，链表本身不按 `key` 排序），支持按键插入、尾部追加、按键/按值查找、按键删除与清空。
+- **`BS_Tree<T>`**：带父指针的**二叉搜索树**，提供按键查找、插入（已存在的键会更新值）与删除。
 
-全部实现都在 `Surf.h` 中，**不 include 任何标准库头文件**；`size_t`、`swap`、`move` 均为手工编写（`swap` / `move` 位于 `detail` 命名空间）。
+全部实现都在 `Surf.h` 中，**不 include 任何标准库头文件**（仅用 `#pragma once` 防止重复包含）；`size_t`、`swap`、`move` 均为手工编写（`swap` / `move` 位于 `detail` 命名空间）。
 
 ## 功能特性
 
@@ -27,12 +30,46 @@
 
 - 内部为**循环双向链表 + 哨兵节点 `nil_`**
 - 节点结构 `node { T val; node* next; node* p; }`，其中 `p` 表示 `prev`（前驱），**不是** `parent`
-- `push(const T&)`：压入栈顶（尾插）
+- `push(const T& val)`：压入栈顶（尾插）
 - `T pop()`：弹出并返回栈顶元素；**空栈时返回 `T{}`**
 - 拷贝构造：逐节点深拷贝，若中途抛异常会先清理已分配节点再重新抛出
 - `operator=(Stack<T> other)`：copy-and-swap 实现赋值
-- `swap(Stack&) noexcept`：交换双方的哨兵指针
+- `swap(Stack& other) noexcept`：交换双方的哨兵指针
 - 析构函数释放所有节点与哨兵
+
+### Queue<T> 队列
+
+- 内部为**循环双向链表 + 哨兵节点 `nil_`**（与 `Stack<T>` 相同的哨兵结构，`p` 仍表示 `prev`）
+- 节点结构 `node { T val; node* p; node* next; }`
+- `push(const T& val)`：在队尾插入（尾插）
+- `T pop()`：从队头弹出并返回元素，**FIFO 先进先出**；空队列返回 `T{}`
+- 析构函数释放所有节点与哨兵
+- **暂未提供**：拷贝构造 / 拷贝赋值 / 移动构造 / 移动赋值 / `swap` / `clear` / `size` / `empty` / 遍历接口；该类**不要拷贝或按值传递**（详见"注意事项"）
+
+### List<T> 双向链表
+
+- 内部为**带哨兵节点 `nil_` 的双向链表**，`p` 表示 `prev`（前驱）
+- 节点结构 `node { node* p; node* next; T val; int key; }`
+- `key` 约定：`key < 0` 视为无意义或异常值，`-1` 用作失败返回标识
+- `bool insert(const int& target_key, const T& val, const int& new_key)`：在 `target_key` 节点**之后**插入新节点；找到目标返回 `true`，找不到返回 `false`
+- `void tail_push(const int& key, const T& val)`：在链表尾部追加节点
+- `T search(const int& key)`：按键查找，返回对应值；未找到返回 `T{}`
+- `int search_val(const T& val)`：按值查找（要求 `T` 支持 `==`），返回对应 `key`；未找到返回 `-1`
+- `bool remove(const int& key)`：按键删除节点；删除成功返回 `true`，未找到返回 `false`
+- `void clear()`：清空所有数据节点，保留哨兵节点
+- `insert` 与 `tail_push` **均不检查 `key` 是否重复**，由调用方保证 `key` 唯一
+- **暂未提供**：拷贝构造 / 拷贝赋值 / 移动构造 / 移动赋值 / `swap` / `size` / `empty` / 遍历接口；该类**不要拷贝或按值传递**
+
+### BS_Tree<T> 二叉搜索树
+
+- 内部为**带父指针的二叉搜索树**，私有根指针 `root`
+- 节点结构 `node { node* p; T val; int key; node* right; node* left; }`，其中 `p` 表示 `parent`（父节点），与 `Stack` / `Queue` / `List` 中表示 `prev` 的 `p` 含义不同
+- `BS_Tree()`：构造空树（`root = nullptr`）
+- `~BS_Tree()`：递归释放全部节点（内部 `destroy`）
+- `T search(const int& key)`：按键查找，返回对应值；未找到返回 `T{}`
+- `void insert(const int& key, const T& val)`：插入键值对；若 `key` 已存在则更新其值
+- `bool remove(const int& key)`：按键删除；未找到返回 `false`，删除成功返回 `true`；被删节点有两个子节点时用右子树中的最小节点替换
+- **暂未提供**：拷贝构造 / 拷贝赋值 / 移动构造 / 移动赋值 / `swap` / `clear` / `size` / `empty` / 遍历接口；该类**不要拷贝或按值传递**
 
 ### API 简表
 
@@ -56,9 +93,41 @@
 | `Stack(const Stack&)` | 深拷贝构造 |
 | `Stack& operator=(Stack<T> other)` | copy-and-swap 赋值 |
 | `~Stack()` | 释放所有节点 |
-| `void push(const T&)` | 入栈 |
+| `void push(const T& val)` | 入栈 |
 | `T pop()` | 出栈并返回；空栈返回 `T{}` |
-| `void swap(Stack&) noexcept` | 交换两个栈 |
+| `void swap(Stack& other) noexcept` | 交换两个栈 |
+
+#### `Queue<T>`
+
+| 成员 | 说明 |
+| --- | --- |
+| `Queue()` | 构造空队列 |
+| `~Queue()` | 释放所有节点 |
+| `void push(const T& val)` | 入队（队尾插入） |
+| `T pop()` | 出队并返回队头；空队列返回 `T{}` |
+
+#### `List<T>`
+
+| 成员 | 说明 |
+| --- | --- |
+| `List()` | 构造空链表 |
+| `~List()` | 清空并释放哨兵 |
+| `bool insert(const int& target_key, const T& val, const int& new_key)` | 在 `target_key` 节点后插入新节点；未找到目标返回 `false` |
+| `void tail_push(const int& key, const T& val)` | 尾部追加节点 |
+| `T search(const int& key)` | 按键查找；未找到返回 `T{}` |
+| `int search_val(const T& val)` | 按值查找对应 `key`；未找到返回 `-1` |
+| `bool remove(const int& key)` | 按键删除；未找到返回 `false` |
+| `void clear()` | 清空数据节点（保留哨兵） |
+
+#### `BS_Tree<T>`
+
+| 成员 | 说明 |
+| --- | --- |
+| `BS_Tree()` | 构造空树 |
+| `~BS_Tree()` | 释放全部节点 |
+| `T search(const int& key)` | 按键查找；未找到返回 `T{}` |
+| `void insert(const int& key, const T& val)` | 插入键值对；键已存在则更新其值 |
+| `bool remove(const int& key)` | 按键删除；未找到返回 `false` |
 
 ## 环境要求
 
@@ -99,7 +168,7 @@ int main() {
     std::cout << "a[1] = " << a[1] << '\n';
     std::cout << "c[0..2] = " << c[0] << ' ' << c[1] << ' ' << c[2] << '\n';
 
-    // Stack<T>：栈
+    // Stack<T>：栈（后进先出）
     Stack<int> s;
     s.push(1);
     s.push(2);
@@ -108,17 +177,49 @@ int main() {
     std::cout << s.pop() << '\n';          // 3
     std::cout << s.pop() << '\n';          // 2
     std::cout << s.pop() << '\n';          // 1
+
+    // Queue<T>：队列（先进先出）
+    Queue<int> q;
+    q.push(1);
+    q.push(2);
+    q.push(3);
+
+    std::cout << q.pop() << '\n';          // 1
+    std::cout << q.pop() << '\n';          // 2
+    std::cout << q.pop() << '\n';          // 3
+
+    // List<T>：双向链表（按 int key 组织节点）
+    List<int> lst;
+    lst.tail_push(1, 10);                  // 尾部追加 key=1, val=10
+    lst.tail_push(2, 20);                  // 尾部追加 key=2, val=20
+    lst.insert(1, 15, 3);                  // 在 key=1 之后插入 key=3, val=15
+    std::cout << lst.search(3) << '\n';    // 15
+    std::cout << lst.search_val(20) << '\n'; // 2
+    std::cout << lst.remove(2) << '\n';    // 1 (true)
+    lst.clear();
+
+    // BS_Tree<T>：二叉搜索树
+    BS_Tree<int> t;
+    t.insert(2, 20);
+    t.insert(1, 10);
+    t.insert(3, 30);
+    std::cout << t.search(2) << '\n';      // 20
+    std::cout << t.remove(2) << '\n';      // 1 (true)
+    std::cout << t.search(2) << '\n';      // 0（已删除，未找到返回 T{}）
+
     return 0;
 }
 ```
 
 在 Visual Studio 中的操作：解决方案资源管理器 → 右键项目 `surf` → **添加 → 新建项 → C++ 文件**，命名为 `main.cpp` 并加入上述内容，然后重新生成。
 
+> 小提示：`README.md` 为 UTF-8（带 BOM）而 `Surf.h` 为 GBK；若把示例复制到 `main.cpp` 后中文注释出现乱码，可将 `main.cpp` 保存为 UTF-8（带签名）或与 `Surf.h` 一致的 GBK 编码，不影响程序逻辑。
+
 ## 目录结构
 
 ```
 surf/
-├─ Surf.h                  # 头文件：Arr<T> 与 Stack<T> 的完整实现
+├─ Surf.h                  # 头文件：Arr<T> / Stack<T> / Queue<T> / List<T> / BS_Tree<T> 的完整实现
 ├─ surf.sln                # Visual Studio 2022 解决方案
 ├─ surf.vcxproj            # C++ 项目文件（v143）
 ├─ surf.vcxproj.filters    # 项目筛选器
@@ -135,9 +236,23 @@ surf/
 
 ## 注意事项
 
-- `Surf.h` 为 GBK 编码，包含中文注释；不要随意转换其编码。
+- `Surf.h` 为 GBK 编码、无 BOM，包含中文注释；不要随意转换其编码。
+- `Surf.h` 仅含 `#pragma once`，**不 include 任何标准库头文件**；示例中用到的 `<iostream>`、`<utility>` 需要在使用方 `.cpp` 中自行包含。
 - 当前只有头文件，没有 `main` 函数；直接生成会链接失败。
+- 各容器对 `T` 的要求：
+  - `Arr<T>` 在元素个数大于 0 时通过 `new T[n]` / `new T[o.n_]` 分配元素（要求 `T` 可默认构造）；拷贝构造通过 `p_[i] = o.p_[i]`、拷贝赋值通过 `np[i] = o.p_[i]` 复制元素（要求 `T` 可赋值）；
+  - `Stack<T>` / `Queue<T>` / `List<T>` / `BS_Tree<T>` 用 `new node` 创建哨兵/节点时会默认初始化 `T val`（类类型 `T` 调用默认构造；内置类型不初始化），且失败返回值为 `T{}`，因此要求 `T` 可默认构造；`Queue`/`List` 的哨兵还会执行 `nil_->val = T{}`，`Queue::push`、`List::insert` / `tail_push`、`BS_Tree::insert` 会对节点 `val` 赋值，因此还要求 `T` 可从 `const T&` 赋值；`Stack::push` 使用 `new node{ val, nil_, tail }` 聚合初始化，要求 `T` 可拷贝构造；
+  - `List<T>::search_val` 额外要求 `T` 支持 `operator==`。
+- 失败返回值约定：
+  - `Stack<T>::pop()`、`Queue<T>::pop()` 在容器为空时返回 `T{}`；
+  - `List<T>::search`、`BS_Tree<T>::search` 未找到时返回 `T{}`；
+  - `List<T>::search_val` 未找到时返回 `-1`；
+  - `List<T>::insert` 未找到 `target_key` 时返回 `false`，插入成功返回 `true`；
+  - `List<T>::remove`、`BS_Tree<T>::remove` 未找到时返回 `false`，删除成功返回 `true`。
+- `List<T>` 的 `key` 约定：`key < 0` 视为无意义或异常值，`-1` 用作失败返回标识；`insert` 与 `tail_push` 不检查 `key` 重复，由调用方保证唯一。
 - `Arr<T>` 的 `operator[]` 不做越界检查，需由调用方保证下标合法。
-- `Stack<T>::pop()` 在空栈时返回 `T{}`（要求 `T` 可默认构造）。
-- `Arr<T>` / `Stack<T>` 均位于全局命名空间；`detail::swap` / `detail::move` 为内部实现细节，不建议在外部直接使用。
-- `Arr<T>` 暂不提供迭代器、`reserve`、`at` 等功能；`Stack<T>` 暂不提供 `empty`、`size`、`top` 等成员，仅实现上表所列 API。
+- **`Queue<T>`、`List<T>`、`BS_Tree<T>` 未实现拷贝构造与拷贝赋值（也没有移动操作）**：编译器生成的隐式拷贝只复制内部指针，析构时会导致重复释放。请勿拷贝、按值传参或按值返回这些类型的对象，应使用引用或指针。
+- `Arr<T>` 的拷贝赋值在 `T` 的赋值可能抛异常时不保证强异常安全（新分配的 `np` 可能泄漏），旧数组在复制完成后才释放。
+- `detail::swap` / `detail::move` 为内部实现细节，不建议在外部直接使用；`detail::swap` 以移动构造 + 移动赋值实现，标注了 `noexcept` 但未对 `T` 做约束，若 `T` 的操作可能抛异常请勿依赖其 `noexcept` 承诺。
+- `Arr<T>` / `Stack<T>` / `Queue<T>` / `List<T>` / `BS_Tree<T>` 均位于全局命名空间。
+- `Arr<T>` 暂不提供迭代器、`reserve`、`at` 等功能；`Stack<T>` 暂不提供 `empty`、`size`、`top` 等成员；`Queue<T>` / `List<T>` / `BS_Tree<T>` 暂不提供 `size`、`empty` 及遍历接口，仅实现上表所列 API。
