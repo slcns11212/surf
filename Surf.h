@@ -383,30 +383,26 @@ BS_Tree<T>::BS_Tree()
 }
 template<class T>
 void BS_Tree<T>::insert(const int& key, const T& val) {
+    node* parent = nullptr;
     node* temp = root;
     while (temp != nullptr && temp->key != key) {
+        parent = temp;
         if (key > temp->key) temp = temp->right;
         else temp = temp->left;
     }
-    if (temp != nullptr) 
-    { 
-        temp->val = val; 
-        return; 
+    if (temp != nullptr) {
+        temp->val = val;
+        return;
     }
     node* add = new node;
     add->right = nullptr;
     add->left = nullptr;
     add->key = key;
-    add->p = temp;
     add->val = val;
-    if (root == nullptr)
-    {
-        root = add;
-        return;
-    }
-    if (key > temp->key) temp->right = add;
-    else temp->left = add;
-    return;
+    add->p = parent;
+    if (parent == nullptr) root = add;   
+    else if (key > parent->key) parent->right = add;
+    else parent->left = add;
 }
 template<class T>
 bool BS_Tree<T>::remove(const int& key)
