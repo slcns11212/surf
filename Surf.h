@@ -54,6 +54,7 @@ public:
 };
 
 //p = prev ¶ø!=parent
+//Õ»
 template <class T>
 class Stack
 {
@@ -149,3 +150,6 @@ T Stack<T>::pop()
     delete old;
     return v;
 }
+
+//¶Ñ FIFO
+template<class>
