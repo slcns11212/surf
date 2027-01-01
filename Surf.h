@@ -1,5 +1,5 @@
-#pragma once
-//ÁãÒÀÀµÁ·ÊÖ
+ï»¿#pragma once
+//é›¶ä¾èµ–ç»ƒæ‰‹
 using size_t = decltype(sizeof(0));
 namespace detail {
     template <class T>
@@ -11,7 +11,7 @@ namespace detail {
     template <class T>
     T&& move(T& x) noexcept { return static_cast<T&&>(x); }
 }
-//Êı×é
+//æ•°ç»„
 template <class T>
 class Arr {
     T* p_;   
@@ -53,8 +53,8 @@ public:
     const T* data()  const { return p_; }
 };
 
-//p = prev ¶ø!=parent
-//Õ»
+//p = prev è€Œ!=parent
+//æ ˆ
 template <class T>
 class Stack
 {
@@ -151,7 +151,7 @@ T Stack<T>::pop()
     return v;
 }
 
-//¶ÓÁĞFIFO(pÓïÒå²»±ä)
+//é˜Ÿåˆ—FIFO(pè¯­ä¹‰ä¸å˜)
 template<class T>
 class Queue
 {
@@ -211,20 +211,20 @@ T Queue<T>::pop() {
     return val;
 }
 
-//Á´±í(Ë«Ïò,p=pver)
+//é“¾è¡¨(åŒå‘,p=pver)
 template<class T>
 class List
-    //Ô¼¶¨key<0ÎªÎŞÒâÒå»òÒì³£Öµ,-1ÎªÊ§°Ü·µ»Ø±êÊ¶
+    //çº¦å®škey<0ä¸ºæ— æ„ä¹‰æˆ–å¼‚å¸¸å€¼,-1ä¸ºå¤±è´¥è¿”å›æ ‡è¯†
 {
 public:
     List();
     ~List();
     bool insert(const int &target_key,const T& val,const int&new_key);
-    void tail_push(const int& key, const T& val);//ÕâÀïĞÅÈÎ²åÈë¿ÉÒÔ±ÜÃâÖØ¸´key,Ê¡È¥Ò»Ğ©²»±ØÒªµÄ¼ì²é
-    T search(const int& key);//¼ü·µÖµ
-    int search_val(const T& val);//Öµ·µ¼ü
+    void tail_push(const int& key, const T& val);//è¿™é‡Œä¿¡ä»»æ’å…¥å¯ä»¥é¿å…é‡å¤key,çœå»ä¸€äº›ä¸å¿…è¦çš„æ£€æŸ¥
+    T search(const int& key);//é”®è¿”å€¼
+    int search_val(const T& val);//å€¼è¿”é”®
     bool remove(const int& key);
-    void clear();//É÷ÖØ
+    void clear();//æ…é‡
 private:
     
     struct node
@@ -342,7 +342,7 @@ void List<T>::tail_push(const int& key, const T& val)
     nil_->p = temp;
 }
 
-//ÏÅ¿ŞÁË£¬ÊÇB RB BÊ÷¸ç
+//å“å“­äº†ï¼Œæ˜¯B RB Bæ ‘å“¥
 //BST
 template<class T>
 class BS_Tree
@@ -351,7 +351,7 @@ public:
     BS_Tree();
     ~BS_Tree();
     T search(const int& key);
-    void insert(const int& key, const T& val);//ÒÀ¾ÉĞÅÈÎÎÒÓÃ»§¸ç
+    void insert(const int& key, const T& val);//ä¾æ—§ä¿¡ä»»æˆ‘ç”¨æˆ·å“¥
     bool remove(const int& key);
 private:
     struct node
@@ -445,10 +445,24 @@ void BS_Tree<T>::trans(node* x, node* y) {
 }
 template<class T>
 void BS_Tree<T>::destroy(node* x) {
-    if (x == nullptr) return;
-    destroy(x->left);
-    destroy(x->right);
-    delete x;
+    // è¿­ä»£ååºé”€æ¯ï¼šåˆ©ç”¨ p çˆ¶æŒ‡é’ˆå›æº¯ï¼Œé¿å…æ·±æ ‘é€’å½’å¯¼è‡´æ ˆæº¢å‡º
+    while (x != nullptr) {
+        if (x->left != nullptr) {
+            x = x->left;
+        }
+        else if (x->right != nullptr) {
+            x = x->right;
+        }
+        else {
+            node* up = x->p;
+            if (up != nullptr) {
+                if (up->left == x) up->left = nullptr;
+                else up->right = nullptr;
+            }
+            delete x;
+            x = up;
+        }
+    }
 }
 
 template<class T>
@@ -457,7 +471,7 @@ BS_Tree<T>::~BS_Tree() {
     root = nullptr;
 }
 
-//µã»÷ÊäÈëÎÄ±¾£¬RBT
+//ç‚¹å‡»è¾“å…¥æ–‡æœ¬ï¼ŒRBT
 template<class T>
 class RB_Tree
 {
@@ -749,3 +763,4 @@ RB_Tree<T>::RB_Tree() {
     nil->color = Black;
     root = nil;
 }
+//å¥½éªšå•Šå¥½éªšå•Šå¥½éªšå•ŠğŸ˜ğŸ˜ğŸ˜
