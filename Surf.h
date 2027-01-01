@@ -456,3 +456,296 @@ BS_Tree<T>::~BS_Tree() {
     destroy(root);
     root = nullptr;
 }
+
+//点击输入文本，RBT
+template<class T>
+class RB_Tree
+{
+public:
+    RB_Tree();
+    ~RB_Tree();
+    T search(const int& key);
+    void insert(const int& key, const T& val);
+    bool remove(const int& key);
+private:
+    typedef enum { Red, Black } Color;
+    struct node {
+        node* p;
+        node* right;
+        node* left;
+        T val;
+        int key;
+        Color color;
+    };
+    void Left(node* x);
+    void Right(node* x);
+    void insert_fix(node* temp);
+    void remove_fix(node* temp);
+    void trans(node* x, node* y);
+    void destroy(node* x);
+    void clear() noexcept;
+    node* root;
+    node* nil;
+    node* min(node* x);
+};
+template<class T>
+T RB_Tree<T>::search(const int& key) {
+    node* temp = root;
+    while (temp != nil && temp->key != key) {
+        if (key > temp->key) temp = temp->right;
+        else temp = temp->left;
+    }
+    return temp != nil ? temp->val : T{};
+}
+template<class T>
+void RB_Tree<T>::insert(const int& key,const T& val) {
+    node* temp = root;
+    node* p = nil;
+    while (temp != nil) {
+        p = temp;
+        if (temp->key > key)temp = temp->left;
+        else temp = temp->right;
+    }
+    node* add = new node;
+    add->p = p;
+    add->key = key;
+    add->color = Red;
+    add->right = nil;
+    add->left = nil;
+    add->val = val;
+    if (p == nil)root = add;
+    else if (key < p->key)p->left = add;
+    else p->right = add;
+    insert_fix(add);
+}
+template<class T>
+void RB_Tree<T>::remove_fix(node* temp) 
+{
+    while (temp != root && temp->color == Black) 
+    {
+        if (temp==temp->p->left)
+        {
+            node* ptr = temp->p->right;
+            if (ptr->color == Red)
+            {
+                temp->p->color = Red;
+                ptr->color = Black;
+                Left(temp->p);
+                ptr = temp->p->right;
+            }
+            if (ptr->right->color == Black && ptr->left->color == Black)
+            {
+                ptr->color = Red;
+                temp = temp->p;
+            }
+            else
+            {
+                if (ptr->right->color == Black)
+                {
+                    ptr->left->color = Black;
+                    ptr->color = Red;
+                    Right(ptr);
+                    ptr = ptr->p;
+                }
+                ptr->color = temp->p->color;
+                temp->p->color = Black;
+                ptr->right->color = Black;
+                Left(temp->p);
+                temp = root;
+            }
+        }
+        else
+        {
+            node* ptr = temp->p->left;
+            if (ptr->color == Red)
+            {
+                ptr->color = Black;
+                temp->p->color = Red;
+                Right(temp->p);
+                ptr = temp->p->left;
+            }
+            if (ptr->left->color == Black && ptr->right->color == Black)
+            {
+                ptr->color = Red;
+                temp = temp->p;
+            }
+            else
+            {
+                if (ptr->left->color == Black)
+                {
+                    ptr->right->color = Black;
+                    ptr->color = Red;
+                    Left(ptr);
+                    ptr = ptr->p;
+                }
+                ptr->color = temp->p->color;
+                temp->p->color = Black;
+                ptr->left->color = Black;
+                Right(temp->p);
+                temp = root;
+            }
+        }
+    }
+    temp->color = Black;
+}
+template<class T>
+typename RB_Tree<T>::node* RB_Tree<T>::min(node* x) {
+    node* temp = x;
+    while (temp != nil && temp->left != nil)
+        temp = temp->left;
+    return temp;
+}
+template<class T>
+bool RB_Tree<T>::remove(const int& key) {
+    node* z = root;
+    while (z != nil && z->key != key) {
+        if (key > z->key) z = z->right;
+        else z = z->left;
+    }
+    if (z == nil) return false;
+
+    node* y = z;
+    Color y_orig = y->color;
+    node* x;
+
+    if (z->left == nil) {
+        x = z->right;
+        trans(z, z->right);
+    }
+    else if (z->right == nil) {
+        x = z->left;
+        trans(z, z->left);
+    }
+    else {
+        y = min(z->right);
+        y_orig = y->color;
+        x = y->right;
+        if (y->p == z) {
+            x->p = y;
+        }
+        else {
+            trans(y, y->right);
+            y->right = z->right;
+            y->right->p = y;
+        }
+        trans(z, y);
+        y->left = z->left;
+        y->left->p = y;
+        y->color = z->color;        
+    }
+
+    delete z;
+    if (y_orig == Black) remove_fix(x);
+    return true;
+}
+template<class T>
+void RB_Tree<T>::trans(node* x, node* y) {
+    if (x->p == nil) root = y;
+    else if (x == x->p->left) x->p->left = y;
+    else x->p->right = y;
+    y->p = x->p;
+} 
+template<class T>
+void RB_Tree<T>::insert_fix(node* temp) {
+    while (temp->p->color == Red) 
+    {
+        if (temp->p->p->left == temp->p)
+        {
+            node* ptr = temp->p->p->right;
+            if (ptr->color == Red) 
+            {
+                ptr->color = Black;
+                ptr->p->color = Red;
+                temp->p->color = Black;
+                temp = temp->p->p;
+            }
+            else
+            {
+                if (temp == temp->p->right) 
+                {
+                    temp = temp->p;
+                    Left(temp);
+                }
+                temp->p->color = Black;
+                temp->p->p->color = Red;
+                Right(temp->p->p);
+            }
+        }
+        else  
+        {
+            node* ptr = temp->p->p->left;          
+            if (ptr->color == Red) {
+                ptr->color = Black;             
+                temp->p->p->color = Red;
+                temp->p->color = Black;
+                temp = temp->p->p;              
+            }
+            else {
+                if (temp == temp->p->left) {     
+                    temp = temp->p;
+                    Right(temp);      
+                }
+                temp->p->color = Black;
+                temp->p->p->color = Red;
+                Left(temp->p->p);       
+            }
+        }
+    }
+    root->color = Black;
+}
+template<class T>
+void RB_Tree<T>::Right(node* x) {
+    node* y = x->left;
+    if (y->right != nil) y->right->p = x;
+    y->p = x->p;
+    x->left = y->right;
+    if (x->p == nil) root = y;
+    else if (x == x->p->left) x->p->left = y;
+    else x->p->right = y;
+    y->right = x;
+    x->p = y;
+}
+template<class T>
+void RB_Tree<T>::Left(node* x) {
+    node* y = x->right;
+    if (y->left != nil) y->left->p = x;
+    y->p = x->p;
+    x->right = y->left;
+    if (x->p == nil) root = y;
+    else if (x == x->p->left)x->p->left = y;
+    else x->p->right = y;
+    y->left = x;
+    x->p = y;
+}
+template<class T>
+void RB_Tree<T>::destroy(node* x) {
+    if (x == nil) return;
+    destroy(x->left);
+    destroy(x->right);
+    delete x;
+}
+
+template<class T>
+void RB_Tree<T>::clear() noexcept {
+    destroy(root);
+    root = nil;
+    nil->p = nil;
+    nil->left = nil;
+    nil->right = nil;
+}
+
+template<class T>
+RB_Tree<T>::~RB_Tree() {
+    clear();
+    delete nil;
+    nil = nullptr;
+}
+template<class T>
+RB_Tree<T>::RB_Tree() {
+    nil = new node;
+    nil->p = nil;
+    nil->left = nil;
+    nil->right = nil;
+    nil->color = Black;
+    root = nil;
+}
