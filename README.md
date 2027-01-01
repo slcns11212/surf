@@ -1,16 +1,17 @@
 ﻿# surf
 
-零依赖 C++ 练手项目：手写 `Arr<T>` 动态数组、`Stack<T>` 栈、`Queue<T>` 队列、`List<T>` 双向链表与 `BS_Tree<T>` 二叉搜索树。
+零依赖 C++ 练手项目：手写 `Arr<T>` 动态数组、`Stack<T>` 栈、`Queue<T>` 队列、`List<T>` 双向链表、`BS_Tree<T>` 二叉搜索树与 `RB_Tree<T>` 红黑树。
 
 ## 项目简介
 
-`surf` 是一个纯头文件的小型 C++ 练习项目，目标是不借助标准库容器、不引入任何第三方依赖，手工实现五个常用数据结构：
+`surf` 是一个纯头文件的小型 C++ 练习项目，目标是不借助标准库容器、不引入任何第三方依赖，手工实现六个常用数据结构：
 
 - **`Arr<T>`**：动态数组，使用 `new[]` / `delete[]` 管理连续内存，支持深拷贝、移动语义和下标访问。
 - **`Stack<T>`**：基于**循环双向链表 + 哨兵节点**的栈，支持深拷贝、copy-and-swap 赋值以及 `noexcept` 交换。
 - **`Queue<T>`**：基于**循环双向链表 + 哨兵节点**的队列，FIFO 先进先出，仅提供入队与出队。
 - **`List<T>`**：带哨兵节点的**双向链表**，每个节点带一个整数 `key`（用于查找、插入定位与删除，链表本身不按 `key` 排序），支持按键插入、尾部追加、按键/按值查找、按键删除与清空。
 - **`BS_Tree<T>`**：带父指针的**二叉搜索树**，提供按键查找、插入（已存在的键会更新值）与删除。
+- **`RB_Tree<T>`**：基于红黑树（自平衡二叉搜索树）实现，节点带颜色与父指针，支持按键查找、插入与删除；相等 key 的节点会插入到右子树（允许重复 key）。
 
 全部实现都在 `Surf.h` 中，**不 include 任何标准库头文件**（仅用 `#pragma once` 防止重复包含）；`size_t`、`swap`、`move` 均为手工编写（`swap` / `move` 位于 `detail` 命名空间）。
 
@@ -71,6 +72,18 @@
 - `bool remove(const int& key)`：按键删除；未找到返回 `false`，删除成功返回 `true`；被删节点有两个子节点时用右子树中的最小节点替换
 - **暂未提供**：拷贝构造 / 拷贝赋值 / 移动构造 / 移动赋值 / `swap` / `clear` / `size` / `empty` / 遍历接口；该类**不要拷贝或按值传递**
 
+### RB_Tree<T> 红黑树
+
+- 内部为**带父指针的红黑树**，节点含 `key`、`val`、`color`（红/黑）、`p`（parent）、`left`、`right`
+- 使用共享哨兵节点 `nil` 表示空节点，`nil` 为黑色，`root` 初始为 `nil`
+- `RB_Tree()`：构造空树
+- `~RB_Tree()`：递归释放所有节点，随后释放哨兵 `nil`
+- `T search(const int& key)`：按键查找，返回对应值；未找到返回 `T{}`
+- `void insert(const int& key, const T& val)`：插入键值对，插入后自动做红黑修复（旋转 + 变色）；**允许重复 `key`**（相等的 `key` 插入到右子树）
+- `bool remove(const int& key)`：按键删除，删除后自动做红黑修复；未找到返回 `false`，删除成功返回 `true`
+- 重复 `key` 时，`search` 与 `remove` 只会命中查找到的第一个同 `key` 节点，其余重复节点保留
+- **暂未提供**：拷贝构造 / 拷贝赋值 / 移动构造 / 移动赋值 / `swap` / `clear` / `size` / `empty` / 遍历接口；该类**不要拷贝或按值传递**
+
 ### API 简表
 
 #### `Arr<T>`
@@ -128,6 +141,16 @@
 | `T search(const int& key)` | 按键查找；未找到返回 `T{}` |
 | `void insert(const int& key, const T& val)` | 插入键值对；键已存在则更新其值 |
 | `bool remove(const int& key)` | 按键删除；未找到返回 `false` |
+
+#### `RB_Tree<T>`
+
+| 成员 | 说明 |
+| --- | --- |
+| `RB_Tree()` | 构造空树 |
+| `~RB_Tree()` | 释放全部节点与哨兵 |
+| `T search(const int& key)` | 按键查找；未找到返回 `T{}` |
+| `void insert(const int& key, const T& val)` | 插入键值对（允许重复 `key`）；插入后自动红黑修复 |
+| `bool remove(const int& key)` | 按键删除；未找到返回 `false`；删除后自动红黑修复 |
 
 ## 环境要求
 
@@ -207,6 +230,15 @@ int main() {
     std::cout << t.remove(2) << '\n';      // 1 (true)
     std::cout << t.search(2) << '\n';      // 0（已删除，未找到返回 T{}）
 
+    // RB_Tree<T>：红黑树
+    RB_Tree<int> rb;
+    rb.insert(2, 20);
+    rb.insert(1, 10);
+    rb.insert(3, 30);
+    std::cout << rb.search(2) << '\n';     // 20
+    std::cout << rb.remove(2) << '\n';     // 1 (true)
+    std::cout << rb.search(2) << '\n';     // 0（已删除，未找到返回 T{}）
+
     return 0;
 }
 ```
@@ -219,7 +251,7 @@ int main() {
 
 ```
 surf/
-├─ Surf.h                  # 头文件：Arr<T> / Stack<T> / Queue<T> / List<T> / BS_Tree<T> 的完整实现
+├─ Surf.h                  # 头文件：Arr<T> / Stack<T> / Queue<T> / List<T> / BS_Tree<T> / RB_Tree<T> 的完整实现
 ├─ surf.sln                # Visual Studio 2022 解决方案
 ├─ surf.vcxproj            # C++ 项目文件（v143）
 ├─ surf.vcxproj.filters    # 项目筛选器
@@ -241,18 +273,19 @@ surf/
 - 当前只有头文件，没有 `main` 函数；直接生成会链接失败。
 - 各容器对 `T` 的要求：
   - `Arr<T>` 在元素个数大于 0 时通过 `new T[n]` / `new T[o.n_]` 分配元素（要求 `T` 可默认构造）；拷贝构造通过 `p_[i] = o.p_[i]`、拷贝赋值通过 `np[i] = o.p_[i]` 复制元素（要求 `T` 可赋值）；
-  - `Stack<T>` / `Queue<T>` / `List<T>` / `BS_Tree<T>` 用 `new node` 创建哨兵/节点时会默认初始化 `T val`（类类型 `T` 调用默认构造；内置类型不初始化），且失败返回值为 `T{}`，因此要求 `T` 可默认构造；`Queue`/`List` 的哨兵还会执行 `nil_->val = T{}`，`Queue::push`、`List::insert` / `tail_push`、`BS_Tree::insert` 会对节点 `val` 赋值，因此还要求 `T` 可从 `const T&` 赋值；`Stack::push` 使用 `new node{ val, nil_, tail }` 聚合初始化，要求 `T` 可拷贝构造；
+  - `Stack<T>` / `Queue<T>` / `List<T>` / `BS_Tree<T>` / `RB_Tree<T>` 用 `new node` 创建哨兵/节点时会默认初始化 `T val`（类类型 `T` 调用默认构造；内置类型不初始化），且失败返回值为 `T{}`，因此要求 `T` 可默认构造；`Queue`/`List` 的哨兵还会执行 `nil_->val = T{}`，`Queue::push`、`List::insert` / `tail_push`、`BS_Tree::insert`、`RB_Tree::insert` 会对节点 `val` 赋值，因此还要求 `T` 可从 `const T&` 赋值；`Stack::push` 使用 `new node{ val, nil_, tail }` 聚合初始化，要求 `T` 可拷贝构造；`List` / `BS_Tree` / `RB_Tree` 的 `search` 以 `return temp->val` 按值返回、`Stack::pop` / `Queue::pop` 以 `T v = detail::move(old->val)` 构造返回值，因此 `T` 还需可拷贝构造（`pop` 场景也可由可移动构造满足）；
   - `List<T>::search_val` 额外要求 `T` 支持 `operator==`。
 - 失败返回值约定：
   - `Stack<T>::pop()`、`Queue<T>::pop()` 在容器为空时返回 `T{}`；
-  - `List<T>::search`、`BS_Tree<T>::search` 未找到时返回 `T{}`；
+  - `List<T>::search`、`BS_Tree<T>::search`、`RB_Tree<T>::search` 未找到时返回 `T{}`；
   - `List<T>::search_val` 未找到时返回 `-1`；
   - `List<T>::insert` 未找到 `target_key` 时返回 `false`，插入成功返回 `true`；
-  - `List<T>::remove`、`BS_Tree<T>::remove` 未找到时返回 `false`，删除成功返回 `true`。
+  - `List<T>::remove`、`BS_Tree<T>::remove`、`RB_Tree<T>::remove` 未找到时返回 `false`，删除成功返回 `true`。
 - `List<T>` 的 `key` 约定：`key < 0` 视为无意义或异常值，`-1` 用作失败返回标识；`insert` 与 `tail_push` 不检查 `key` 重复，由调用方保证唯一。
 - `Arr<T>` 的 `operator[]` 不做越界检查，需由调用方保证下标合法。
-- **`Queue<T>`、`List<T>`、`BS_Tree<T>` 未实现拷贝构造与拷贝赋值（也没有移动操作）**：编译器生成的隐式拷贝只复制内部指针，析构时会导致重复释放。请勿拷贝、按值传参或按值返回这些类型的对象，应使用引用或指针。
+- **`Queue<T>`、`List<T>`、`BS_Tree<T>`、`RB_Tree<T>` 未实现拷贝构造与拷贝赋值（也没有移动操作）**：编译器生成的隐式拷贝只复制内部指针，析构时会导致重复释放。请勿拷贝、按值传参或按值返回这些类型的对象，应使用引用或指针。
+- `RB_Tree<T>::insert` 允许重复 `key`：相等的 `key` 会插入到右子树，`search` / `remove` 只命中查找到的第一个同 `key` 节点；如需“同 key 更新值”的语义，请使用 `BS_Tree<T>::insert`。
 - `Arr<T>` 的拷贝赋值在 `T` 的赋值可能抛异常时不保证强异常安全（新分配的 `np` 可能泄漏），旧数组在复制完成后才释放。
 - `detail::swap` / `detail::move` 为内部实现细节，不建议在外部直接使用；`detail::swap` 以移动构造 + 移动赋值实现，标注了 `noexcept` 但未对 `T` 做约束，若 `T` 的操作可能抛异常请勿依赖其 `noexcept` 承诺。
-- `Arr<T>` / `Stack<T>` / `Queue<T>` / `List<T>` / `BS_Tree<T>` 均位于全局命名空间。
-- `Arr<T>` 暂不提供迭代器、`reserve`、`at` 等功能；`Stack<T>` 暂不提供 `empty`、`size`、`top` 等成员；`Queue<T>` / `List<T>` / `BS_Tree<T>` 暂不提供 `size`、`empty` 及遍历接口，仅实现上表所列 API。
+- `Arr<T>` / `Stack<T>` / `Queue<T>` / `List<T>` / `BS_Tree<T>` / `RB_Tree<T>` 均位于全局命名空间。
+- `Arr<T>` 暂不提供迭代器、`reserve`、`at` 等功能；`Stack<T>` 暂不提供 `empty`、`size`、`top` 等成员；`Queue<T>` / `List<T>` / `BS_Tree<T>` / `RB_Tree<T>` 暂不提供 `size`、`empty` 及遍历接口，仅实现上表所列 API。
