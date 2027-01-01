@@ -66,7 +66,7 @@
 - 内部为**带父指针的二叉搜索树**，私有根指针 `root`
 - 节点结构 `node { node* p; T val; int key; node* right; node* left; }`，其中 `p` 表示 `parent`（父节点），与 `Stack` / `Queue` / `List` 中表示 `prev` 的 `p` 含义不同
 - `BS_Tree()`：构造空树（`root = nullptr`）
-- `~BS_Tree()`：递归释放全部节点（内部 `destroy`）
+- `~BS_Tree()`：释放全部节点（内部 `destroy`，迭代实现，深树也不会栈溢出）
 - `T search(const int& key)`：按键查找，返回对应值；未找到返回 `T{}`
 - `void insert(const int& key, const T& val)`：插入键值对；若 `key` 已存在则更新其值
 - `bool remove(const int& key)`：按键删除；未找到返回 `false`，删除成功返回 `true`；被删节点有两个子节点时用右子树中的最小节点替换
@@ -245,7 +245,7 @@ int main() {
 
 在 Visual Studio 中的操作：解决方案资源管理器 → 右键项目 `surf` → **添加 → 新建项 → C++ 文件**，命名为 `main.cpp` 并加入上述内容，然后重新生成。
 
-> 小提示：`README.md` 为 UTF-8（带 BOM）而 `Surf.h` 为 GBK；若把示例复制到 `main.cpp` 后中文注释出现乱码，可将 `main.cpp` 保存为 UTF-8（带签名）或与 `Surf.h` 一致的 GBK 编码，不影响程序逻辑。
+> 小提示：`README.md` 与 `Surf.h` 均为 UTF-8（带 BOM）；示例复制到 `main.cpp` 后建议同样保存为 UTF-8（带签名），避免中文注释乱码。
 
 ## 目录结构
 
@@ -255,6 +255,7 @@ surf/
 ├─ surf.sln                # Visual Studio 2022 解决方案
 ├─ surf.vcxproj            # C++ 项目文件（v143）
 ├─ surf.vcxproj.filters    # 项目筛选器
+├─ Testing.cpp             # 性能对比（BST / RB_Tree / std::map）与随机对拍
 ├─ .gitignore              # 排除构建产物与 VS 私有文件
 ├─ LICENSE                 # MIT 许可证
 └─ README.md               # 项目说明
@@ -262,13 +263,31 @@ surf/
 
 `.vs/`、`x64/` 等为本地构建与 VS 缓存产物，已被 `.gitignore` 忽略，不纳入版本控制（`surf/` 目录下仅有构建输出 `surf/x64/...`，经 `x64/` 规则间接忽略）。
 
+## 性能参考（实测）
+
+测试环境：Intel Core i7-7820HK @ 2.90GHz · Windows 10 专业版 10.0.19045 · MSVC 19.44 (cl, x64) · `/EHsc /std:c++14 /O2` · 每项 3 轮取最小值。数据为升序插入 `1..N`（最坏情况）后，对 `1..N` 逐个查找、对 `N..1` 逐个删除的耗时。
+
+| 结构 | N | 树高 | 查找最大 key 访问节点数 | 插入 N 个 | 查找 N 次 | 删除 N 次（倒序） |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `BS_Tree<int>`（升序，最坏情况） | 5,000 | 5,000 | 5,000 | 69.6 ms | 64.0 ms | 64.1 ms |
+| `RB_Tree<int>`（升序） | 50,000 | 29 | 29 | 8.0 ms | 1.5 ms | 4.1 ms |
+| `std::map<int,int>`（升序） | 50,000 | — | — | 7.4 ms | 3.5 ms | 7.8 ms |
+
+说明：
+
+- `BS_Tree` 在有序数据下退化为单链（树高 = `N`），`insert` / `search` / `remove` 均为 O(N)，所以 BST 行只取 `N = 5000`；若取 `N = 50000`，实测每项约 7.5~8.8 秒（合计约 23~26 秒，O(N²)）。
+- `RB_Tree` 与 `std::map` 都是红黑树，`N = 50000` 时树高 29（理论上界 `2·log2(N+1) ≈ 31`），升序插入不退化。同规模下本实现的 `search` 约为 `std::map` 的 2.4 倍速、`remove` 约 1.9 倍速，`insert` 基本持平。
+- 在 Debug（`/Od`）下差距更明显（`N = 50000`）：`RB_Tree` 的 insert / search / remove 约 `11.7 / 4.6 / 5.3 ms`，`std::map` 约 `22.4 / 11.0 / 33.7 ms`。
+- `std::map` 的树高与访问步数未单独测量，记为 `—`；数据随硬件、编译选项与数据顺序波动，仅供量级参考。
+- `Testing.cpp` 包含上述基准以及随机对拍：`RB_Tree` 与 `std::map`、`BS_Tree` 与 `std::map` 在 20 个种子 × 2000 次随机操作下结果一致（全部 PASS），并在每 50 步检查红黑树不变量。
+
 ## 许可证
 
 本项目采用 MIT 许可证，详见 [LICENSE](LICENSE)。Copyright (c) 2026 AT-ELECT。
 
 ## 注意事项
 
-- `Surf.h` 为 GBK 编码、无 BOM，包含中文注释；不要随意转换其编码。
+- `Surf.h` 为 UTF-8（带 BOM）编码，包含中文注释。
 - `Surf.h` 仅含 `#pragma once`，**不 include 任何标准库头文件**；示例中用到的 `<iostream>`、`<utility>` 需要在使用方 `.cpp` 中自行包含。
 - 当前只有头文件，没有 `main` 函数；直接生成会链接失败。
 - 各容器对 `T` 的要求：
